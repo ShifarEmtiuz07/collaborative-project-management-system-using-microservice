@@ -1,0 +1,106 @@
+syntax = "proto3";
+
+package task;
+
+
+message User {
+  int32 id = 1;
+  string username = 2;
+  string role=3; 
+}
+
+message Task {
+  int32 id = 1;
+  string title = 2;
+  repeated string requiredSkills = 3;
+  string priority = 4;
+  string status = 5;
+  string projectId = 6; 
+   User users = 7; 
+}
+
+
+
+message CreateTaskRequest {
+  string title = 1;
+  repeated string requiredSkills = 2;
+  string priority = 3;
+  string status = 4;
+  string projectId = 5;
+ 
+}
+
+message CreateTaskResponse {
+  Task task = 1;
+}
+
+
+message GetTaskRequest {
+  int32 id = 1;
+}
+
+message GetTaskResponse {
+  Task task = 1;
+}
+
+
+message UpdateTaskRequest {
+  int32 id = 1;
+  string title = 2;
+  repeated string requiredSkills = 3;
+  string priority = 4;
+  string status = 5;
+  int32 assignedTo = 6;
+   string projectId= 7;
+  
+ 
+}
+
+message UpdateTaskResponse {
+  Task task = 1;
+}
+
+
+message DeleteTaskRequest {
+  int32 id = 1;
+}
+
+message DeleteTaskResponse {
+  bool success = 1;
+}
+
+
+message ListTasksRequest {
+  // Optional: Add filters or pagination if needed
+}
+
+message ListTasksResponse {
+  repeated Task tasks = 1;
+}
+
+
+message AddUserToTaskRequest {
+  int32 taskId = 1;
+}
+
+message AddUserToTaskResponse {
+  Task task = 1;
+  Empty empty=2;
+}
+
+message Empty {}
+
+
+
+
+
+service TaskService {
+  rpc createTask(CreateTaskRequest) returns (CreateTaskResponse) {}
+  rpc getTask(GetTaskRequest) returns (Task) {}
+  rpc updateTask(UpdateTaskRequest) returns (Task) {}
+  rpc deleteTask(DeleteTaskRequest) returns (DeleteTaskResponse) {}
+  rpc listTasks(ListTasksRequest) returns (ListTasksResponse) {}
+  rpc assignTasks(Empty) returns (ListTasksResponse) {}
+  rpc manuallyReassignTask(AddUserToTaskRequest) returns (ListTasksResponse) {}
+
+}

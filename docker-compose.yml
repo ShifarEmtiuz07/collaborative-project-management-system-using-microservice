@@ -1,0 +1,171 @@
+# version: '3.8'
+services:
+  postgres:
+    image: postgres:14-alpine
+    container_name: pg
+    restart: always
+    ports:
+     - "5433:5432"
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=db_password
+      - POSTGRES_DB=micro-task
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d micro-task"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  pgadmin:
+    image: dpage/pgadmin4
+    container_name: nestjs-pgadmin4
+    environment:
+      - PGADMIN_DEFAULT_EMAIL=admin@example.com
+      - PGADMIN_DEFAULT_PASSWORD=admin
+    ports:
+      - '5050:80'
+    depends_on:
+      - postgres
+
+  task-service:
+    build:
+      context: .
+      dockerfile: apps/tasks/Dockerfile
+    container_name: task-service
+    env_file:
+      - .env
+    ports:
+      - '5003:5003'
+    #command: ["node", "dist/main"]
+    depends_on:
+      - rabbitmq
+
+  notification-service:
+    build:
+      context: .
+      
+      dockerfile: apps/notification/Dockerfile
+    container_name: notification-service
+    env_file:
+      - .env
+    ports:
+      - '5006:5006'
+    #command: ["node", "dist/main"]
+    depends_on:
+      - rabbitmq
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+  redis:
+    image: redis:7-alpine
+    container_name: redis
+    ports:
+      - '6379:6379'
+    restart: always
+    command: redis-server --maxmemory 256mb --maxmemory-policy noeviction --appendonly yes --save 60 1
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - redis_data:/data
+
+  usermanagement-service:
+    build:
+      context: .
+     
+      dockerfile: apps/userManagement/Dockerfile
+    container_name: usermanagement-service
+    env_file:
+      - .env
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    ports:
+      - '5002:5002'
+    #command: ["node", "dist/main"]
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+
+  projects-service:
+    build:
+      context: .
+      dockerfile: apps/projects/Dockerfile
+    container_name: projects-service
+    env_file:
+      - .env
+    ports:
+      - '5001:5001'
+    #command: ["node", "dist/main"]
+    depends_on:
+      - postgres
+
+  products-service:
+    build:
+      context: .
+      dockerfile: apps/products/Dockerfile
+    container_name: products-service
+    env_file:
+      - .env
+    ports:
+      - '5000:5000'
+    #command: ["node", "dist/main"]
+    depends_on:
+      - postgres
+
+  api-gateway-service:
+    build:
+      context: .
+     
+      dockerfile: apps/api-gateway/Dockerfile
+    container_name: api-gateway
+    env_file:
+      - .env
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    ports:
+      - '3000:3000'
+    #command: ["node", "dist/main"]
+    depends_on:
+     
+      - task-service
+      - notification-service
+      - usermanagement-service
+      - projects-service
+      - products-service
+      - auth-service
+      - postgres
+      - redis
+          
+      
+
+
+  auth-service:
+    build:
+      context: .
+      dockerfile: apps/auth/Dockerfile
+    container_name: auth-service
+    ports:
+       - "5004:5004"
+    depends_on:
+      - postgres 
+
+networks:
+  default:
+    name: microtask-network
+
+
+volumes:
+  pgdata:
+  redis_data:
+    
