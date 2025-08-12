@@ -1,5 +1,5 @@
 import { calculateScore } from './../../../../../libs/common/src/Algorithm/scoringAlgorithm';
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { CreateTaskDto } from './dto/create-task.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
 import { CreateTaskRequest, CreateTaskResponse, Empty, ListTasksResponse, Task, UpdateTaskRequest } from 'types/proto/task';
@@ -8,6 +8,9 @@ import { TaskEntity } from '../../../../../libs/shared-entities/src/lib/task.ent
 import { InjectRepository } from '@nestjs/typeorm';
 import { UserEntity } from '../../../../../libs/shared-entities/src/lib/user.entity';
 import { NotificationPublisherService } from './notificationPublisher.service';
+import { PROJECT_SERVICE } from './constants';
+import { ClientProxy } from '@nestjs/microservices';
+import { firstValueFrom } from 'rxjs';
 
 
 @Injectable()
@@ -17,6 +20,7 @@ export class TaskService {
     @InjectRepository(TaskEntity) private readonly taskRepository: Repository<TaskEntity>,
     @InjectRepository(UserEntity) private readonly userRepository: Repository<UserEntity>,
     private readonly notificationPublisher: NotificationPublisherService,
+    @Inject(PROJECT_SERVICE) private readonly projectClient: ClientProxy, 
   ) { }
   async createTask(createTask: CreateTaskRequest) {
     try {
@@ -88,6 +92,17 @@ export class TaskService {
         throw new Error(`Task with ID ${id} not found`);
       }
 
+    //const project = await  this.projectClient.send('project_retrieved', findTask.projectId).toPromise();
+//     const project = await this.projectClient.send(
+//    'project_retrieved' , 
+//   findTask.projectId
+// ).toPromise();
+
+const project = await firstValueFrom(
+  this.projectClient.send('project_retrieved', findTask.projectId)
+);
+    console.log(project);
+
       console.log('Task found:', findTask);
 
       return {
@@ -102,6 +117,8 @@ export class TaskService {
           username: findTask.users.userName || null,
           role: findTask.users.roles || null,
         } : null,
+
+         project,
 
 
       }

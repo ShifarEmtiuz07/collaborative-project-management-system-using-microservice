@@ -22,7 +22,7 @@ export interface Task {
   requiredSkills: string[];
   priority: string;
   status: string;
-  projectId: string;
+  projectId: number;
   users: User | undefined;
 }
 
@@ -31,7 +31,7 @@ export interface CreateTaskRequest {
   requiredSkills: string[];
   priority: string;
   status: string;
-  projectId: string;
+  projectId: number;
 }
 
 export interface CreateTaskResponse {
@@ -53,7 +53,7 @@ export interface UpdateTaskRequest {
   priority: string;
   status: string;
   assignedTo: number;
-  projectId: string;
+  projectId: number;
 }
 
 export interface UpdateTaskResponse {

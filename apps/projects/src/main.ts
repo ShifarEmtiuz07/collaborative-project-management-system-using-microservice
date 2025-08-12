@@ -44,7 +44,7 @@ import { PROJECT_PACKAGE_NAME } from './../../../types/proto/project';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
-  // gRPC microservice
+  
   app.connectMicroservice<MicroserviceOptions>({
     transport: Transport.GRPC,
     options: {
@@ -54,7 +54,6 @@ async function bootstrap() {
     },
   });
 
-  // RabbitMQ microservice
   app.connectMicroservice<MicroserviceOptions>({
     transport: Transport.RMQ,
     options: {
@@ -67,7 +66,7 @@ async function bootstrap() {
   });
 
   await app.startAllMicroservices();
-  // await app.listen(3000);
+  
 
   Logger.log('Project Application is running with gRPC and RabbitMQ');
 }

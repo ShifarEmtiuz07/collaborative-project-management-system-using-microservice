@@ -15,7 +15,7 @@ message Task {
   repeated string requiredSkills = 3;
   string priority = 4;
   string status = 5;
-  string projectId = 6; 
+  int32 projectId = 6; 
    User users = 7; 
 }
 
@@ -26,7 +26,7 @@ message CreateTaskRequest {
   repeated string requiredSkills = 2;
   string priority = 3;
   string status = 4;
-  string projectId = 5;
+  int32 projectId = 5;
  
 }
 
@@ -51,7 +51,7 @@ message UpdateTaskRequest {
   string priority = 4;
   string status = 5;
   int32 assignedTo = 6;
-   string projectId= 7;
+   int32 projectId= 7;
   
  
 }

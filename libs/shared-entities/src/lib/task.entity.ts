@@ -14,7 +14,7 @@ export class TaskEntity {
   @Column()
   status!: string;
    @Column({nullable:true})
-  projectId!: string;
+  projectId!: number;
 
   @Column({ type:'simple-array', nullable: true })
   requiredSkills!: string[];

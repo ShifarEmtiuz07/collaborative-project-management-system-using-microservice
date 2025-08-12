@@ -31,4 +31,14 @@ export class ProjectService {
     return product;
   }
 
+  async findProject(id: number) {
+    console.log("Finding project with ID:", id);
+    const project = await this.projectRepository.findOne({ where: { id } });
+    if (!project) {
+      throw new Error(`Project with ID ${id} not found`);
+    }
+    //console.log("Project found:", project);
+    return project;
+  }
+
 }

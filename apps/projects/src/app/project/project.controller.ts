@@ -3,22 +3,21 @@ import { ProjectService } from './project.service';
 
 import { CreateProjectRequest, ProjectRequest, ProjectResponse, ProjectServiceController, ProjectServiceControllerMethods } from 'types/proto/project';
 
-import { GrpcMethod } from '@nestjs/microservices';
+import { GrpcMethod, MessagePattern, Payload } from '@nestjs/microservices';
 
- // ✅ This decorates methods automatically
-//  @ProjectServiceControllerMethods()
+
 @Controller()
 @ProjectServiceControllerMethods()
 
 export class ProjectController implements ProjectServiceController {
   constructor(private readonly projectService: ProjectService) {}
 
-  // @GrpcMethod('ProjectService', 'createProject')
+
   async create(request: CreateProjectRequest): Promise<ProjectResponse>  {
     return this.projectService.create(request);
   }
 
-  //@GrpcMethod('ProjectService', 'getProject')
+ 
   async getProject(request: ProjectRequest): Promise<ProjectResponse> {
     const project = await this.projectService.findOne(request);
     return{
@@ -30,6 +29,12 @@ export class ProjectController implements ProjectServiceController {
     }
   }
 
+  @MessagePattern("project_retrieved")
+  async findProject(@Payload() id:number) {
+    console.log("Received project retrieval request for ID:", id);
+    return await this.projectService.findProject(id)
+
+  }
 
 
 
