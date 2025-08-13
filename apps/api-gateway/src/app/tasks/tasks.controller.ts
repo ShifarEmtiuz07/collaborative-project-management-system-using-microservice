@@ -76,7 +76,8 @@ export class TasksController implements OnModuleInit {
     @UseGuards(RolesGuard)
     @UseGuards(AuthGuard)
     @Patch()
-    updateTask(request: UpdateTaskRequest): Observable<Task> {
+    updateTask(@Body() request: UpdateTaskRequest): Observable<Task> {
+        console.log('Updating task with request apigateway:', request.id);
 
         return this.taskService.updateTask(request);
     }

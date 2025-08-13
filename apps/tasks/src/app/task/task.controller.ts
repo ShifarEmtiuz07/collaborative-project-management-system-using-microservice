@@ -26,6 +26,7 @@ export class TaskController implements TaskServiceController {
   }
  
   async updateTask(request: UpdateTaskRequest): Promise<Task> {
+   // console.log('Updating task with request:', request);
     return await this.taskService.updateTask(request);
   }
   async deleteTask(request: DeleteTaskRequest): Promise<DeleteTaskResponse> {
