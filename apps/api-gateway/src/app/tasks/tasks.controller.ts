@@ -48,19 +48,7 @@ export class TasksController implements OnModuleInit {
         return this.taskService.manuallyReassignTask(request);
     }
 
-
-
-    @Roles('hr')
-    @UseGuards(RolesGuard)
-    @UseGuards(AuthGuard)
-    @Get(':id')
-    getTask(@Param('id') id: number) {  //: Observable<Task>
-
-        return this.taskService.getTask({ id });
-    }
-
-
-    @Roles('hr')
+        @Roles('hr')
     @UseGuards(RolesGuard)
     @UseGuards(AuthGuard)
     @Get('all-tasks')
@@ -68,6 +56,20 @@ export class TasksController implements OnModuleInit {
 
         return this.taskService.listTasks(request);
     }
+
+
+
+
+    @Roles('hr')
+    @UseGuards(RolesGuard)
+    @UseGuards(AuthGuard)
+    @Get(':id')
+    getTask(@Param('id') id: number) : Observable<Task>{  //: Observable<Task>
+
+        return this.taskService.getTask({ id });
+    }
+
+
 
 
     @Roles('hr')

@@ -16,6 +16,12 @@ export interface User {
   role: string;
 }
 
+export interface Project {
+  id: number;
+  name: string;
+  description: string;
+}
+
 export interface Task {
   id: number;
   title: string;
@@ -24,6 +30,7 @@ export interface Task {
   status: string;
   projectId: number;
   users: User | undefined;
+  project: Project | undefined;
 }
 
 export interface CreateTaskRequest {

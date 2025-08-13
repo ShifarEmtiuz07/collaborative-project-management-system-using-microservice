@@ -1,3 +1,4 @@
+import { name } from './../../../../../node_modules/@leichtgewicht/ip-codec/types/index.d';
 import { calculateScore } from './../../../../../libs/common/src/Algorithm/scoringAlgorithm';
 import { Inject, Injectable } from '@nestjs/common';
 import { CreateTaskDto } from './dto/create-task.dto';
@@ -20,7 +21,7 @@ export class TaskService {
     @InjectRepository(TaskEntity) private readonly taskRepository: Repository<TaskEntity>,
     @InjectRepository(UserEntity) private readonly userRepository: Repository<UserEntity>,
     private readonly notificationPublisher: NotificationPublisherService,
-    @Inject(PROJECT_SERVICE) private readonly projectClient: ClientProxy, 
+    @Inject(PROJECT_SERVICE) private readonly projectClient: ClientProxy,
   ) { }
   async createTask(createTask: CreateTaskRequest) {
     try {
@@ -55,6 +56,11 @@ export class TaskService {
         `A new task "${savedTask.title}" has been created.`
       );
 
+         const project = await firstValueFrom(
+        this.projectClient.send('project_retrieved', savedTask.projectId)
+      );
+      if(!project)  throw new Error('Failed to retrieved project from projet service');
+
       //console.log('Task created:', savedTask);
 
       const createNewTask: Task = {
@@ -65,6 +71,11 @@ export class TaskService {
         status: savedTask.status,
         projectId: savedTask.projectId,
         users: null,
+              project:project?{
+          id:project.id,
+          name:project.name,
+          description:project.description
+        }:null
         //  {
         //     id: savedTask.users.id,
         //     username: savedTask.users.userName,
@@ -80,11 +91,11 @@ export class TaskService {
 
   }
 
-  async getTask(id: number) {
+  async getTask(id: number): Promise<Task> {
 
     try {
 
-      console.log(`Retrieving task with ID: ${id}`);
+      //console.log(`Retrieving task with ID: ${id}`);
 
       const findTask = await this.taskRepository.findOne({ where: { id: id }, relations: ['users'] });
 
@@ -92,20 +103,23 @@ export class TaskService {
         throw new Error(`Task with ID ${id} not found`);
       }
 
-    //const project = await  this.projectClient.send('project_retrieved', findTask.projectId).toPromise();
-//     const project = await this.projectClient.send(
-//    'project_retrieved' , 
-//   findTask.projectId
-// ).toPromise();
+      // if (!findTask.projectId) {
+      //   throw new Error(`Task with ID ${id} has no projectId`);
+      // }
 
-const project = await firstValueFrom(
-  this.projectClient.send('project_retrieved', findTask.projectId)
-);
-    console.log(project);
+ 
+      let project;
+      if(findTask.projectId){
+            project = await firstValueFrom(
+        this.projectClient.send('project_retrieved', findTask.projectId)
+      );
+      }
+   
 
+      console.log('Project found:', project);
       console.log('Task found:', findTask);
 
-      return {
+      const response = {
         id: findTask.id,
         title: findTask.title,
         requiredSkills: findTask.requiredSkills,
@@ -117,11 +131,15 @@ const project = await firstValueFrom(
           username: findTask.users.userName || null,
           role: findTask.users.roles || null,
         } : null,
+        project:project?{
+          id:project.id,
+          name:project.name,
+          description:project.description
+        }:null
+      };
 
-         project,
-
-
-      }
+      //console.log('Final response to send:', response);
+      return response;
     } catch (error) {
       console.error('Error retrieving task:', error);
     }
@@ -157,26 +175,52 @@ const project = await firstValueFrom(
   async listTasks(): Promise<ListTasksResponse> {
     try {
       const tasks = await this.taskRepository.find();
+      console.log(tasks)
 
-      if (!tasks || tasks.length === 0) {
-        throw new Error('No tasks found');
-      }
+     if (!tasks || tasks.length === 0) {
+      return { tasks: [] };
+    }
+
+    return {
+  tasks: await Promise.all(
+    tasks.map(async (task) => {
+         let project;
+   
+      
+    if(task.projectId){
+         project = await firstValueFrom(
+        this.projectClient.send('project_retrieved', task.projectId)
+      );
+    }
 
       return {
-        tasks: tasks.map(task => ({
-          id: task.id,
-          title: task.title,
-          requiredSkills: task.requiredSkills,
-          priority: task.priority,
-          status: task.status,
-          projectId: task.projectId,
-          users: {
-            id: task.users.id,
-            username: task.users.userName,
-            role: task.users.roles,
-          },
-        })),
+        id: task.id,
+        title: task.title,
+        requiredSkills: task.requiredSkills,
+        priority: task.priority,
+        status: task.status,
+        projectId: task.projectId,
+        users: task.users
+          ? {
+              id: task.users.id,
+              username: task.users.userName,
+              role: task.users.roles,
+            }
+          : null,
+        project: project
+          ? {
+              id: project.id,
+              name: project.name,
+              description: project.description,
+            }
+          : null,
       };
+    })
+  ),
+};
+
+
+
     } catch (error) {
       console.error('Error listing tasks:', error);
       throw error;
@@ -201,6 +245,8 @@ const project = await firstValueFrom(
         throw new Error(`User with ID ${userId} not found`);
       }
 
+      
+
 
 
       Object.assign(task, {
@@ -218,6 +264,11 @@ const project = await firstValueFrom(
       //assignedTo: request.assignedTo,
 
       const updatedTask = await this.taskRepository.save(task);
+
+        const project = await firstValueFrom(
+        this.projectClient.send('project_retrieved', updatedTask.projectId)
+      );
+      if(!project)  throw new Error('Failed to retrieved project from projet service');
 
       if (user) {
         await this.notificationPublisher.notifyUser(
@@ -245,7 +296,15 @@ const project = await firstValueFrom(
           id: updatedTask.users.id,
           username: updatedTask.users.userName,
           role: updatedTask.users.roles // Assuming roles is an array
-        } : null
+        } : null,
+           project: project
+          ? {
+              id: project.id,
+              name: project.name,
+              description: project.description,
+            }
+          : null,
+
       };
 
     } catch (error) {
@@ -275,7 +334,24 @@ const project = await firstValueFrom(
   }
 
   async assignTasks(request: Empty): Promise<ListTasksResponse> {
-    const tasks = await this.taskRepository.find({ where: { status: 'Pending', } }); //users: null
+   // const allTasks = await this.taskRepository.find({ where: { status: 'Pending', } }); //users: null
+
+const tasks = await this.taskRepository
+  .createQueryBuilder('task')
+  .leftJoinAndSelect('task.users', 'users')
+  .where('task.status = :status', { status: 'Pending' })
+  .orderBy(
+    `CASE 
+       WHEN task.priority = 'High' THEN 1 
+       WHEN task.priority = 'Medium' THEN 2 
+       WHEN task.priority = 'Low' THEN 3 
+       ELSE 4 
+     END`
+  )
+  .addOrderBy('task.id', 'ASC') 
+  .getMany();
+
+//  console.log(tasks);
 
     const users = await this.userRepository.find();
 
@@ -296,11 +372,12 @@ const project = await firstValueFrom(
 
       if (bestUser) {
 
-        task.users = bestUser.id;
+        task.users = bestUser;
         task.status = 'in_progress';
         bestUser.currentTask += 1;
 
         await this.taskRepository.save(task);
+        
 
         await this.userRepository.save(bestUser);
 
@@ -312,22 +389,59 @@ const project = await firstValueFrom(
       }
     }
 
+    // return {
+    //   tasks: tasks.map(task => ({
+    //     id: task.id,
+    //     title: task.title,
+    //     requiredSkills: task.requiredSkills,
+    //     priority: task.priority,
+    //     status: task.status,
+    //     projectId: task.projectId,
+    //     users: task.users ?
+    //       {
+    //         id: task.users.id,
+    //         username: task.users.userName,
+    //         role: task.users.roles,
+    //       } : null
+    //   })),
+    // };
+
     return {
-      tasks: tasks.map(task => ({
+  tasks: await Promise.all(
+    tasks.map(async (task) => {
+      let project;
+      if(task.projectId){
+           project = await firstValueFrom(
+        this.projectClient.send('project_retrieved', task.projectId)
+      );
+      }
+
+      return {
         id: task.id,
         title: task.title,
         requiredSkills: task.requiredSkills,
         priority: task.priority,
         status: task.status,
         projectId: task.projectId,
-        users: task.users ?
-          {
-            id: task.users.id,
-            username: task.users.userName,
-            role: task.users.roles,
-          } : null
-      })),
-    };
+        users: task.users
+          ? {
+              id: task.users.id,
+              username: task.users.userName,
+              role: task.users.roles,
+            }
+          : null,
+        project: project
+          ? {
+              id: project.id,
+              name: project.name,
+              description: project.description,
+            }
+          : null,
+      };
+    })
+  ),
+};
+
 
   }
 
@@ -368,28 +482,117 @@ const project = await firstValueFrom(
     await this.taskRepository.save(task);
     //console.log('Task after save:', task);
 
-    const tasks = await this.taskRepository.find({ where: { status: 'Pending', }, relations: ['users'] });
+    //const tasks = await this.taskRepository.find({ where: { status: 'Pending', }, relations: ['users'] });
+
+  //   const tasks = await this.taskRepository
+  // .createQueryBuilder('task')
+  // .leftJoinAndSelect('task.users', 'users')
+  // .where('task.status = :status', { status: 'Pending' })
+  // .orderBy(
+  //   `CASE 
+  //      WHEN task.priority = 'High' THEN 1 
+  //      WHEN task.priority = 'Medium' THEN 2 
+  //      WHEN task.priority = 'Low' THEN 3 
+  //      ELSE 4 
+  //    END`
+  // )
+  // .addOrderBy('task.id', 'ASC') 
+  // .getMany();
     //console.log('Tasks after reassignment:', tasks);
 
-    //console.log('Tasks after reassignment:', tasks);
+   
 
 
     await this.assignTasks(emprty);
-    return {
-      tasks: tasks.map(task => ({
+     const tasks = await this.taskRepository.findOne({ where: { id: taskId }, relations: ['users'] });
+       if (!tasks) {
+      throw new Error(`Task with ID ${taskId} not found`);
+    }
+
+    let project;
+      if(tasks.projectId){
+           project = await firstValueFrom(
+        this.projectClient.send('project_retrieved', tasks.projectId)
+      );
+      }
+    // return {
+    //   tasks: tasks.map(task => ({
+    //     id: task.id,
+    //     title: task.title,
+    //     requiredSkills: task.requiredSkills,
+    //     priority: task.priority,
+    //     status: task.status,
+    //     projectId: task.projectId,
+    //     users: {
+    //       id: task.users.id,
+    //       username: task.users.userName,
+    //       role: task.users.roles,
+    //     },
+    //   })),
+    // };
+
+
+//     return {
+//   tasks: await Promise.all(
+//     tasks.map(async (task) => {
+//       let project;
+//       if(task.projectId){
+//            project = await firstValueFrom(
+//         this.projectClient.send('project_retrieved', task.projectId)
+//       );
+//       }
+
+//       return {
+//         id: task.id,
+//         title: task.title,
+//         requiredSkills: task.requiredSkills,
+//         priority: task.priority,
+//         status: task.status,
+//         projectId: task.projectId,
+//         users: task.users
+//           ? {
+//               id: task.users.id,
+//               username: task.users.userName,
+//               role: task.users.roles,
+//             }
+//           : null,
+//         project: project
+//           ? {
+//               id: project.id,
+//               name: project.name,
+//               description: project.description,
+//             }
+//           : null,
+//       };
+//     })
+//   ),
+// };
+
+
+
+      return {
         id: task.id,
         title: task.title,
         requiredSkills: task.requiredSkills,
         priority: task.priority,
         status: task.status,
         projectId: task.projectId,
-        users: {
-          id: task.users.id,
-          username: task.users.userName,
-          role: task.users.roles,
-        },
-      })),
-    };
+        users: task.users
+          ? {
+              id: task.users.id,
+              username: task.users.userName,
+              role: task.users.roles,
+            }
+          : null,
+        project: project
+          ? {
+              id: project.id,
+              name: project.name,
+              description: project.description,
+            }
+          : null,
+      };
+
 
   }
 

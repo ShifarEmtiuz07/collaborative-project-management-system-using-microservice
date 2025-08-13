@@ -31,7 +31,7 @@ export class ProjectController implements ProjectServiceController {
 
   @MessagePattern("project_retrieved")
   async findProject(@Payload() id:number) {
-    console.log("Received project retrieval request for ID:", id);
+    //console.log("Received project retrieval request for ID:", id);
     return await this.projectService.findProject(id)
 
   }

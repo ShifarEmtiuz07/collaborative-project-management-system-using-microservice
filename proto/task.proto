@@ -9,6 +9,13 @@ message User {
   string role=3; 
 }
 
+
+message Project {
+  int32 id = 1;
+  string name = 2;
+  string description=3; 
+}
+
 message Task {
   int32 id = 1;
   string title = 2;
@@ -17,6 +24,7 @@ message Task {
   string status = 5;
   int32 projectId = 6; 
    User users = 7; 
+   Project project=8;
 }
 
 

@@ -15,14 +15,16 @@ export class TaskController implements TaskServiceController {
    
     return await this.taskService.createTask(request);
   } 
-  async getTask(request: GetTaskRequest) { //: Promise<Task>
+
+    async listTasks(request: ListTasksRequest): Promise<ListTasksResponse> {
+    return await this.taskService.listTasks();
+   
+  }  
+  async getTask(request: GetTaskRequest): Promise<Task> { //: Promise<Task>
   
     return await this.taskService.getTask(request.id);
   }
-  async listTasks(request: ListTasksRequest): Promise<ListTasksResponse> {
-    return await this.taskService.listTasks();
-   
-  }   
+ 
   async updateTask(request: UpdateTaskRequest): Promise<Task> {
     return await this.taskService.updateTask(request);
   }
