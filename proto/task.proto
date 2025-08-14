@@ -23,8 +23,9 @@ message Task {
   string priority = 4;
   string status = 5;
   int32 projectId = 6; 
-   User users = 7; 
-   Project project=8;
+  User users = 7; 
+  Project project=8;
+  repeated int32 dependsOn = 9;
 }
 
 
@@ -35,6 +36,7 @@ message CreateTaskRequest {
   string priority = 3;
   string status = 4;
   int32 projectId = 5;
+  repeated int32 dependsOn =6;
  
 }
 
@@ -59,10 +61,20 @@ message UpdateTaskRequest {
   string priority = 4;
   string status = 5;
   int32 assignedTo = 6;
-   int32 projectId= 7;
+  int32 projectId= 7;
+  repeated int32 dependsOn =8;
   
  
 }
+
+message CompleteTaskRequest {
+  int32 id = 1; 
+}
+
+message CompleteTaskResponse {
+  string message=1;
+}
+
 
 message UpdateTaskResponse {
   Task task = 1;
@@ -110,5 +122,6 @@ service TaskService {
   rpc listTasks(ListTasksRequest) returns (ListTasksResponse) {}
   rpc assignTasks(Empty) returns (ListTasksResponse) {}
   rpc manuallyReassignTask(AddUserToTaskRequest) returns (ListTasksResponse) {}
+  rpc completeTask(CompleteTaskRequest) returns (CompleteTaskResponse) {}
 
 }

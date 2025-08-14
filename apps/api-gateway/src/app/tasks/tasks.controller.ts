@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, Inject, OnModuleInit, Param, Patch, Post, UseGuards } from '@nestjs/common';
-import { AddUserToTaskRequest, CreateTaskRequest, CreateTaskResponse, DeleteTaskRequest, DeleteTaskResponse, Empty, GetTaskRequest, GetTaskResponse, ListTasksRequest, ListTasksResponse, TASK_PACKAGE_NAME, TASK_SERVICE_NAME, TaskServiceClient, UpdateTaskRequest, UpdateTaskResponse } from './../../../../../types/proto/task';
+import { AddUserToTaskRequest, CompleteTaskRequest, CompleteTaskResponse, CreateTaskRequest, CreateTaskResponse, DeleteTaskRequest, DeleteTaskResponse, Empty, GetTaskRequest, GetTaskResponse, ListTasksRequest, ListTasksResponse, TASK_PACKAGE_NAME, TASK_SERVICE_NAME, TaskServiceClient, UpdateTaskRequest, UpdateTaskResponse } from './../../../../../types/proto/task';
 import { ClientGrpc } from '@nestjs/microservices';
 import { Observable } from 'rxjs';
 import { Task } from 'types/proto/user';
@@ -80,6 +80,17 @@ export class TasksController implements OnModuleInit {
         console.log('Updating task with request apigateway:', request.id);
 
         return this.taskService.updateTask(request);
+    }
+
+
+       @Roles('hr')
+    @UseGuards(RolesGuard)
+    @UseGuards(AuthGuard)
+    @Patch('make-complete')
+    completeTask(@Body() request: CompleteTaskRequest): Observable<CompleteTaskResponse> {
+        
+
+        return this.taskService.completeTask(request);
     }
 
 

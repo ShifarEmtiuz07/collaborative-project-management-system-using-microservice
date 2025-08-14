@@ -18,6 +18,9 @@ export class TaskEntity {
 
   @Column({ type:'simple-array', nullable: true })
   requiredSkills!: string[];
+
+  @Column({ type: 'simple-json', nullable: true })
+  dependsOn?: number[];
   
 //   @Column({nullable: true,type:'simple-array'})
 //   assignedTo: number[];

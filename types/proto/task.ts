@@ -31,6 +31,7 @@ export interface Task {
   projectId: number;
   users: User | undefined;
   project: Project | undefined;
+  dependsOn: number[];
 }
 
 export interface CreateTaskRequest {
@@ -39,6 +40,7 @@ export interface CreateTaskRequest {
   priority: string;
   status: string;
   projectId: number;
+  dependsOn: number[];
 }
 
 export interface CreateTaskResponse {
@@ -61,6 +63,15 @@ export interface UpdateTaskRequest {
   status: string;
   assignedTo: number;
   projectId: number;
+  dependsOn: number[];
+}
+
+export interface CompleteTaskRequest {
+  id: number;
+}
+
+export interface CompleteTaskResponse {
+  message: string;
 }
 
 export interface UpdateTaskResponse {
@@ -111,6 +122,8 @@ export interface TaskServiceClient {
   assignTasks(request: Empty): Observable<ListTasksResponse>;
 
   manuallyReassignTask(request: AddUserToTaskRequest): Observable<ListTasksResponse>;
+
+  completeTask(request: CompleteTaskRequest): Observable<CompleteTaskResponse>;
 }
 
 export interface TaskServiceController {
@@ -133,6 +146,10 @@ export interface TaskServiceController {
   manuallyReassignTask(
     request: AddUserToTaskRequest,
   ): Promise<ListTasksResponse> | Observable<ListTasksResponse> | ListTasksResponse;
+
+  completeTask(
+    request: CompleteTaskRequest,
+  ): Promise<CompleteTaskResponse> | Observable<CompleteTaskResponse> | CompleteTaskResponse;
 }
 
 export function TaskServiceControllerMethods() {
@@ -145,6 +162,7 @@ export function TaskServiceControllerMethods() {
       "listTasks",
       "assignTasks",
       "manuallyReassignTask",
+      "completeTask",
     ];
     for (const method of grpcMethods) {
       const descriptor: any = Reflect.getOwnPropertyDescriptor(constructor.prototype, method);

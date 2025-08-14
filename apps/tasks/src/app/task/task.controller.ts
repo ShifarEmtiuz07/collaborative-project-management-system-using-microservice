@@ -1,7 +1,7 @@
 import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
 import { TaskService } from './task.service';
 
-import {  AddUserToTaskRequest, AddUserToTaskResponse, CreateTaskRequest, CreateTaskResponse, DeleteTaskRequest, DeleteTaskResponse, Empty, GetTaskRequest, GetTaskResponse, ListTasksRequest, ListTasksResponse, Task, TaskServiceController, TaskServiceControllerMethods, UpdateTaskRequest, UpdateTaskResponse } from './../../../../../types/proto/task';
+import {  AddUserToTaskRequest, AddUserToTaskResponse, CompleteTaskRequest, CompleteTaskResponse, CreateTaskRequest, CreateTaskResponse, DeleteTaskRequest, DeleteTaskResponse, Empty, GetTaskRequest, GetTaskResponse, ListTasksRequest, ListTasksResponse, Task, TaskServiceController, TaskServiceControllerMethods, UpdateTaskRequest, UpdateTaskResponse } from './../../../../../types/proto/task';
 
 
 
@@ -28,6 +28,11 @@ export class TaskController implements TaskServiceController {
   async updateTask(request: UpdateTaskRequest): Promise<Task> {
    // console.log('Updating task with request:', request);
     return await this.taskService.updateTask(request);
+  }
+
+    async completeTask(request: CompleteTaskRequest): Promise<CompleteTaskResponse> {
+   
+    return await this.taskService.completeTask(request);
   }
   async deleteTask(request: DeleteTaskRequest): Promise<DeleteTaskResponse> {
     return await this.taskService.deleteTask(request.id);
