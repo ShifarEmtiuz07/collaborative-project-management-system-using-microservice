@@ -1,4 +1,4 @@
-import { Injectable, InternalServerErrorException, UnauthorizedException } from '@nestjs/common';
+import { Inject, Injectable, InternalServerErrorException, UnauthorizedException } from '@nestjs/common';
 import { CreateAuthServiceDto } from './dto/create-auth-service.dto';
 import { UpdateAuthServiceDto } from './dto/update-auth-service.dto';
 import { LoginRequest } from 'types/proto/auth';
@@ -7,12 +7,16 @@ import { UserEntity } from './../../../../../libs/shared-entities/src/lib/user.e
 import { Repository } from 'typeorm';
 import * as bcrypt from 'bcryptjs';
 import { JwtService } from '@nestjs/jwt';
+import { firstValueFrom } from 'rxjs';
+import { ClientProxy } from '@nestjs/microservices';
+import { ANALYTICS_SERVICE } from './constants';
 
 @Injectable()
 export class AuthServiceService {
   constructor(
     @InjectRepository(UserEntity) private readonly userRepository:Repository<UserEntity> ,
     private readonly jwtService: JwtService, // Assuming you have a JwtService for JWT operations
+       @Inject(ANALYTICS_SERVICE) private readonly analyticsClient: ClientProxy,
   ) {}
  async login(request: LoginRequest) {
      try {
@@ -45,6 +49,20 @@ export class AuthServiceService {
         const refresh_token = await this.jwtService.signAsync(payload, {
           expiresIn: '30d',
         });
+
+     
+      // const project = await firstValueFrom(
+      //   this.analyticsClient.send('project_retrieved', savedTask.projectId)
+      // );
+      const userId = user.id;
+      const eventType = 'user_login';
+      const analyticsPayload = { userId, eventType };
+  
+
+      this.analyticsClient.emit('user.login', { userId, taskId:null, analyticsPayload });
+
+
+
 
         return {accessToken};
       } else {

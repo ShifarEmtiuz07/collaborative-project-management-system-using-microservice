@@ -1,5 +1,5 @@
 
-import { Column, Entity, ManyToMany, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
+import { Column, CreateDateColumn, Entity, ManyToMany, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
 import { UserEntity } from './user.entity';
 
 @Entity()
@@ -15,6 +15,16 @@ export class TaskEntity {
   status!: string;
    @Column({nullable:true})
   projectId!: number;
+
+ // @Column()
+  @CreateDateColumn()
+  start_time?: Date;
+
+  @Column({ nullable: true })
+  end_time?: Date;
+
+  @Column({ nullable: true })
+  duration_seconds?: number;
 
   @Column({ type:'simple-array', nullable: true })
   requiredSkills!: string[];

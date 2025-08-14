@@ -1,0 +1,25 @@
+syntax = "proto3";
+package analytics;
+
+service AnalyticsService {
+  rpc GetActiveUsers (ActiveUsersRequest) returns (ActiveUsersResponse);
+  rpc GetCompletionRate (Empty) returns (CompletionRateResponse);
+  rpc GetAverageTimePerTask (Empty) returns (AvgTimePerTaskResponse);
+}
+
+message Empty {}
+
+message ActiveUsersRequest {
+  int32 windowHours = 1; // e.g. 24, 168
+}
+message ActiveUsersResponse {
+  int32 count = 1;
+}
+
+message CompletionRateResponse {
+  double completionRate = 1; // 0..100
+}
+
+message AvgTimePerTaskResponse {
+  double avgSeconds = 1; // null -> send -1
+}

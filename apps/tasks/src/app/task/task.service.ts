@@ -9,7 +9,7 @@ import { TaskEntity } from '../../../../../libs/shared-entities/src/lib/task.ent
 import { InjectRepository } from '@nestjs/typeorm';
 import { UserEntity } from '../../../../../libs/shared-entities/src/lib/user.entity';
 import { NotificationPublisherService } from './notificationPublisher.service';
-import { PROJECT_SERVICE } from './constants';
+import { ANALYTICS_SERVICE, PROJECT_SERVICE } from './constants';
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
 
@@ -22,6 +22,7 @@ export class TaskService {
     @InjectRepository(UserEntity) private readonly userRepository: Repository<UserEntity>,
     private readonly notificationPublisher: NotificationPublisherService,
     @Inject(PROJECT_SERVICE) private readonly projectClient: ClientProxy,
+     @Inject(ANALYTICS_SERVICE) private readonly analyticsClient: ClientProxy,
   ) { }
   async createTask(createTask: CreateTaskRequest) {
     try {
@@ -83,6 +84,8 @@ export class TaskService {
         //     role: savedTask.users.roles // Assuming roles is an array
         //  }
       }
+
+      this.analyticsClient.emit('task.created', { userId:null,taskId:savedTask.id, payload: null });
 
       return { message: 'Task created successfully', task: createNewTask };
     } catch (error) {
@@ -350,7 +353,9 @@ export class TaskService {
         );
       }
 
-      return { message: "Task status changed successfully" }
+       this.analyticsClient.emit('task.completed', { userId: task.users.id,taskId:task.id, payload: null });
+
+      return { message: "Task completed successfully" }
 
 
     } catch (error) {
@@ -497,7 +502,9 @@ export class TaskService {
   async assignTasks(request: Empty): Promise<ListTasksResponse> {
    
 
-    const tasks = await this.taskRepository
+   try{
+
+     const tasks = await this.taskRepository
       .createQueryBuilder('task')
       .leftJoinAndSelect('task.users', 'users')
       .where('task.status = :status', { status: 'Pending' })
@@ -519,6 +526,11 @@ export class TaskService {
       .getMany();
 
      //console.log(tasks);
+
+    //  if(tasks.length <= 0) {
+    //   throw new InternalServerErrorException('No tasks available for assignment');
+    //  }
+
 
     const users = await this.userRepository.find();
     const processedTaskIds: number[] = [];
@@ -553,6 +565,8 @@ export class TaskService {
           bestUser.id,
           `You have been assigned a new task: "${task.title}".`
         );
+
+         this.analyticsClient.emit('task.assigned', { userId: task.users.id,taskId:task.id, payload: null });
 
          processedTaskIds.push(task.id);
 
@@ -623,6 +637,10 @@ export class TaskService {
         })
       ),
     };
+
+   }catch(error){
+    throw new InternalServerErrorException('Failed to assign tasks'+ error.message );
+   }
 
 
   }

@@ -6,7 +6,7 @@ import { UserEntity } from '../../../../../libs/shared-entities/src/lib/user.ent
 import { TaskEntity } from '../../../../../libs/shared-entities/src/lib/task.entity';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import { NotificationPublisherService } from './notificationPublisher.service';
-  import { NOTIFICATION_SERVICE, PROJECT_SERVICE } from './constants';
+  import { ANALYTICS_SERVICE, NOTIFICATION_SERVICE, PROJECT_SERVICE } from './constants';
 
 @Module({
   imports: [    
@@ -31,6 +31,17 @@ import { NotificationPublisherService } from './notificationPublisher.service';
           urls: ['amqp://localhost:5672'],
          // urls: ['amqp://rabbitmq:5672'],
           queue: 'project_queue',
+          queueOptions: {
+            durable: false,
+          },
+        },
+      },
+          {
+        name: ANALYTICS_SERVICE,
+        transport: Transport.RMQ,
+        options: {
+          urls: ['amqp://localhost:5672'], // or rabbitmq:5672 in Docker
+          queue: 'analytics_queue',
           queueOptions: {
             durable: false,
           },

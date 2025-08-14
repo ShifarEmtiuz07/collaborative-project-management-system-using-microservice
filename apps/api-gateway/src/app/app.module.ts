@@ -14,39 +14,39 @@ import { UserManagementController } from './userManagement/user-management.contr
 
 import { TASK_PACKAGE_NAME } from 'types/proto/task';
 import { TasksController } from './tasks/tasks.controller';
+import { ANALYTICS_PACKAGE_NAME } from './../../../../types/proto/analytics';
 
 import { AuthController } from './auth/auth.controller';
 import { AUTH_PACKAGE_NAME } from './../../../../types/proto/auth';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
-
-
+import { AnalyticsController } from './analytics.controller';
+import { AnalyticsController } from './analytics/analytics.controller';
+import { AnalyticsController } from './analytics.controller';
 
 @Module({
   imports: [
     RedisCacheModule,
-        JwtModule.register({
-      secret: process.env.JWT_SECRET ,
+    JwtModule.register({
+      secret: process.env.JWT_SECRET,
     }),
-          ThrottlerModule.forRoot({
+    ThrottlerModule.forRoot({
       throttlers: [
         {
-        ttl: 60000,
+          ttl: 60000,
           limit: 5,
         },
       ],
     }),
     ClientsModule.register([
- 
-
       {
         name: PROJECT_PACKAGE_NAME,
         transport: Transport.GRPC,
         options: {
           package: PROJECT_PACKAGE_NAME,
           protoPath: join(__dirname, 'proto/project.proto'),
-          url: 'localhost:5001',                  // 'localhost:5001' for local testing   //'projects-service:5001'
+          url: 'localhost:5001', // 'localhost:5001' for local testing   //'projects-service:5001'
         },
       },
 
@@ -72,16 +72,31 @@ import { JwtModule } from '@nestjs/jwt';
         options: {
           package: TASK_PACKAGE_NAME,
           protoPath: join(__dirname, 'proto/task.proto'),
-          url:'localhost:5003',  // 'localhost:5003' for local testing    //task-service:5003
+          url: 'localhost:5003', // 'localhost:5003' for local testing    //task-service:5003
         },
       },
-           {
+      {
         name: AUTH_PACKAGE_NAME,
         transport: Transport.GRPC,
         options: {
           package: AUTH_PACKAGE_NAME,
           protoPath: join(__dirname, 'proto/auth.proto'),
-          url:'localhost:5004',     //'localhost:5004' for local          //auth-service:5004
+          url: 'localhost:5004', //'localhost:5004' for local          //auth-service:5004
+        },
+      },
+      {
+        name: ANALYTICS_PACKAGE_NAME,
+        transport: Transport.GRPC,
+        options: {
+          package: 'analytics',
+          protoPath: join(__dirname, 'proto/analytics.proto'),
+          url: 'localhost:5005', // 'localhost:5005' for local testing   //analytics-service:5005
+          // loader: {
+          //   includeDirs: [
+          //     path.resolve(__dirname, 'proto'),
+          //     path.resolve(__dirname, '../../node_modules/google-proto-files'),
+          //   ],
+          // },
         },
       },
     ]),
@@ -91,12 +106,15 @@ import { JwtModule } from '@nestjs/jwt';
     ProjectController,
     UserManagementController,
     TasksController,
-    AuthController
- 
+    AuthController,
+    AnalyticsController,
   ],
-  providers: [AppService,{
-  provide: APP_GUARD,
-  useClass: ThrottlerGuard
-}],
+  providers: [
+    AppService,
+    {
+      provide: APP_GUARD,
+      useClass: ThrottlerGuard,
+    },
+  ],
 })
 export class AppModule {}
