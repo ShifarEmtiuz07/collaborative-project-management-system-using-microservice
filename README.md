@@ -159,7 +159,15 @@ The **Auth Service** is responsible for:
 
 ## License
 
-MIT
+
+
+---
+
+---
+
+## Author
+
+A. B. M. Shifar Emtiuz
 
 ---
 
