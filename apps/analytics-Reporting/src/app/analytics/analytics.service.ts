@@ -2,31 +2,13 @@ import { Injectable } from '@nestjs/common';
 import { CreateAnalyticsDto } from './dto/create-analytics.dto';
 import { UpdateAnalyticsDto } from './dto/update-analytics.dto';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, IsNull, Not, Repository } from 'typeorm';
 import { AnalyticsEvent } from 'libs/shared-entities/src/lib/analytics-event.entity';
-import { CompletionRateResponse } from 'types/proto/analytics';
+import { AvgTimePerTaskResponse, CompletionRateResponse } from 'types/proto/analytics';
 
 @Injectable()
 export class AnalyticsService {
-  // create(createAnalyticsDto: CreateAnalyticsDto) {
-  //   return 'This action adds a new analytics';
-  // }
 
-  // findAll() {
-  //   return `This action returns all analytics`;
-  // }
-
-  // findOne(id: number) {
-  //   return `This action returns a #${id} analytics`;
-  // }
-
-  // update(id: number, updateAnalyticsDto: UpdateAnalyticsDto) {
-  //   return `This action updates a #${id} analytics`;
-  // }
-
-  // remove(id: number) {
-  //   return `This action removes a #${id} analytics`;
-  // }
 
   constructor(
 @InjectRepository(AnalyticsEvent)
@@ -34,16 +16,21 @@ private readonly analyticsRepo:Repository<AnalyticsEvent>
   ){}
 
 
-  async getActiveUsers(windowHours = 24): Promise<number> {
-    const hours = Math.max(1, Math.min(windowHours, 24 * 30)); // clamp to 30 days
-    const { count } = await this.analyticsRepo
-      .createQueryBuilder('e')
-      .select('COUNT(DISTINCT e.userId)', 'count')
-      .where('e.userId IS NOT NULL')
-      .andWhere('e.timestamp >= NOW() - INTERVAL :hours HOUR', { hours })
-      .getRawOne<{ count: string }>();
-    return parseInt(count || '0', 10);
-  }
+async getActiveUsers(days?: number) {
+ 
+  const validDays =  !days || isNaN(days) ? 1 : Math.max(1, Math.min(days, 30));
+
+  const result = await this.analyticsRepo
+    .createQueryBuilder('e')
+    .select('COUNT(DISTINCT e.userId)', 'count')
+    .where('e.userId IS NOT NULL')
+    .andWhere('e.timestamp >= NOW() - make_interval(days => :days)', { days: validDays })
+    .getRawOne();
+
+  const count = parseInt(result?.count || '0', 10);
+
+  return { count };
+}
 
   async getCompletionRate(request): Promise<CompletionRateResponse> {
     const raw = await this.analyticsRepo
@@ -54,34 +41,51 @@ private readonly analyticsRepo:Repository<AnalyticsEvent>
       )
       .getRawOne<{ rate: string | null }>();
 
-      const completionRate=raw?.rate ? parseFloat(raw.rate) : 0;
-    return completionRate;
+      const completionRate=raw?.rate ? parseFloat(parseFloat(raw.rate).toFixed(2)) : 0;
+    return {completionRate};
     
     }
 
-  /**
-   * Average time from first assignment to first completion per task.
-   * If you want "created -> completed", swap to 'task_created'.
-   */
-  async getAverageTimePerTaskSeconds(): Promise<number | null> {
-    // Per task: get min(assigned timestamp) and min(completed timestamp), then avg diff
-    const raw = await this.analyticsRepo.query(`
-      WITH firsts AS (
-        SELECT
-          task_id,
-          MIN(CASE WHEN event_type = 'task_assigned' THEN timestamp END) AS first_assigned,
-          MIN(CASE WHEN event_type = 'task_completed' THEN timestamp END) AS first_completed
-        FROM analytics_events
-        WHERE task_id IS NOT NULL
-        GROUP BY task_id
-      )
-      SELECT AVG(EXTRACT(EPOCH FROM (first_completed - first_assigned))) AS avg_seconds
-      FROM firsts
-      WHERE first_assigned IS NOT NULL AND first_completed IS NOT NULL
-    `);
-    const val = raw?.[0]?.avg_seconds;
-    if (val === null || val === undefined) return null;
-    return parseFloat(val);
+
+
+async getAverageTimePerTask(): Promise<AvgTimePerTaskResponse> {
+
+  const events = await this.analyticsRepo.find({
+    select: ['taskId', 'eventType', 'timestamp'],
+    where: { taskId: Not(IsNull()), eventType: In(['task_assigned', 'task_completed']) },
+    order: { timestamp: 'ASC' },
+  });
+
+  
+  const taskTimes: Record<string, { assigned?: Date; completed?: Date }> = {};
+  let totalSeconds = 0;
+  let count = 0;
+
+  for (const e of events) {
+    const taskId = e.taskId.toString();
+    if (!taskTimes[taskId]) taskTimes[taskId] = {};
+
+    if (e.eventType === 'task_assigned' && !taskTimes[taskId].assigned) {
+      taskTimes[taskId].assigned = e.timestamp;
+    }
+
+    if (e.eventType === 'task_completed' && !taskTimes[taskId].completed) {
+      taskTimes[taskId].completed = e.timestamp;
+    }
+
+    const t = taskTimes[taskId];
+    if (t.assigned && t.completed && !t['_counted']) {
+      totalSeconds += (t.completed.getTime() - t.assigned.getTime()) / 1000;
+      count += 1;
+      t['_counted'] = true; // mark as counted to avoid double counting
+    }
   }
+
+  const avgSeconds = count ? parseFloat((totalSeconds / count).toFixed(2)) : 0;
+  return { avgSeconds };
+}
+
+
+
 }
 

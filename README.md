@@ -29,6 +29,7 @@ apps/
   projects/
   tasks/
   userManagement/
+  analytics-reporting/
 libs/
   common/
   shared-entities/
@@ -52,8 +53,8 @@ types/
 ### 1. Clone the repository
 
 ```sh
-git clone https://github.com/ShifarEmtiuz07/Dynamic-Project-Management-Tool-using-Microservice.git
-cd Dynamic-Project-Management-Tool-using-Microservice
+git clone https://github.com/ShifarEmtiuz07/collaborative-project-management-system-using-microservice.git
+cd collaborative-project-management-system-using-microservice
 ```
 
 ### 2. Install dependencies
@@ -70,10 +71,20 @@ Copy `.env.example` to `.env` and adjust as needed:
 cp .env.example .env
 ```
 
-### 4. Start all services with Docker Compose
+### 4. Start all services with local surver
+
+```sh
+First need to up RabbitMQ container in the docker: docker run -d --name rabbitmq -p 5672:5672 -p 15672:15672 rabbitmq:management
+
+Run project : nx run-many -t serve -all
+```
+
+### 5. Start all services with Docker Compose
 
 ```sh
 docker-compose up --build -d
+
+For runnig in docker, need to change into main.ts in every service. I already wrote these, but you just need to comment them out. 
 ```
 
 This will start:
@@ -89,6 +100,7 @@ This will start:
 - projects-service (port 5001)
 - products-service (port 5000)
 - auth-service (port 5004)
+- analytics-service (port 5005)
 
 ### 5. Accessing Services
 

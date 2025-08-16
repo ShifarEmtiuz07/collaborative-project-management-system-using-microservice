@@ -8,7 +8,7 @@ export const calculateScore = (user:UserEntity, task:TaskEntity) => {
 
   let score = 0;
   if (skillMatch) score += 10;
-  score += availability; // more availability = higher score
+  score += availability; 
 
   switch (task.priority) {
     case 'High': score += 30; break;

@@ -19,7 +19,7 @@ async function bootstrap() {
     options: {
       package: ANALYTICS_PACKAGE_NAME,
       protoPath: join(__dirname, 'proto/analytics.proto'),
-      url: 'localhost:5005', // or 'projects-service:5001' in Docker
+      url: 'localhost:5005', // or 'analytics-service:5005' in Docker
     },
   });
 

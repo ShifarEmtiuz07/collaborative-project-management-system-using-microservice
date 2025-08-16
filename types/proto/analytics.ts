@@ -14,8 +14,7 @@ export interface Empty {
 }
 
 export interface ActiveUsersRequest {
-  /** e.g. 24, 168 */
-  windowHours: number;
+  days: number;
 }
 
 export interface ActiveUsersResponse {
@@ -23,12 +22,10 @@ export interface ActiveUsersResponse {
 }
 
 export interface CompletionRateResponse {
-  /** 0..100 */
   completionRate: number;
 }
 
 export interface AvgTimePerTaskResponse {
-  /** null -> send -1 */
   avgSeconds: number;
 }
 

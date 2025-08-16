@@ -18,7 +18,7 @@ export class TasksController implements OnModuleInit {
         this.taskService = this.client.getService<TaskServiceClient>(TASK_SERVICE_NAME);
     }
 
-    @Roles('hr')
+    @Roles('hr', 'admin', 'teamLead')
     @UseGuards(RolesGuard)
     @UseGuards(AuthGuard)
     @Post()
@@ -29,7 +29,7 @@ export class TasksController implements OnModuleInit {
     }
 
 
-    @Roles('hr')
+    @Roles('hr', 'admin', 'teamLead')
     @UseGuards(RolesGuard)
     @UseGuards(AuthGuard)
     @Post('assign-tasks')
@@ -38,7 +38,7 @@ export class TasksController implements OnModuleInit {
         return this.taskService.assignTasks(request);
     }
 
-    @Roles('hr')
+    @Roles('hr', 'admin', 'teamLead')
     @UseGuards(RolesGuard)
     @UseGuards(AuthGuard)
     @Post('reassign-tasks')
@@ -48,7 +48,7 @@ export class TasksController implements OnModuleInit {
         return this.taskService.manuallyReassignTask(request);
     }
 
-        @Roles('hr')
+    @Roles('hr', 'admin', 'teamLead')
     @UseGuards(RolesGuard)
     @UseGuards(AuthGuard)
     @Get('all-tasks')
@@ -60,11 +60,11 @@ export class TasksController implements OnModuleInit {
 
 
 
-    @Roles('hr')
+    @Roles('hr', 'admin', 'teamLead')
     @UseGuards(RolesGuard)
     @UseGuards(AuthGuard)
     @Get(':id')
-    getTask(@Param('id') id: number) : Observable<Task>{  //: Observable<Task>
+    getTask(@Param('id') id: number): Observable<Task> {
 
         return this.taskService.getTask({ id });
     }
@@ -72,7 +72,7 @@ export class TasksController implements OnModuleInit {
 
 
 
-    @Roles('hr')
+    @Roles('hr', 'admin', 'teamLead')
     @UseGuards(RolesGuard)
     @UseGuards(AuthGuard)
     @Patch()
@@ -83,18 +83,18 @@ export class TasksController implements OnModuleInit {
     }
 
 
-       @Roles('hr')
+    @Roles('hr', 'admin', 'teamLead')
     @UseGuards(RolesGuard)
     @UseGuards(AuthGuard)
     @Patch('make-complete')
     completeTask(@Body() request: CompleteTaskRequest): Observable<CompleteTaskResponse> {
-        
+
 
         return this.taskService.completeTask(request);
     }
 
 
-    @Roles('hr')
+    @Roles('hr', 'admin', 'teamLead')
     @UseGuards(RolesGuard)
     @UseGuards(AuthGuard)
     @Delete()

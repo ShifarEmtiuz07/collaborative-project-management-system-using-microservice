@@ -21,7 +21,10 @@ export class TaskEntity {
   start_time?: Date;
 
   @Column({ nullable: true })
-  end_time?: Date;
+  estimated_time?: Date;
+
+  @Column({ nullable: true })
+  completed_time?: Date;
 
   @Column({ nullable: true })
   duration_seconds?: number;

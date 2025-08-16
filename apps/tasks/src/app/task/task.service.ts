@@ -27,22 +27,13 @@ export class TaskService {
   async createTask(createTask: CreateTaskRequest) {
     try {
 
-
-      // console.log( createTask);
-      // const userId:number = createTask.assignedTo ;
-      //  console.log( userId);
-      //   const user= await this.userRepository.findOne({ where: { id: userId } });
-
-
-      //   if(!user) {
-      //     throw new Error(`User with ID ${userId} not found`);
-      //   }
       const task = await this.taskRepository.create({
         title: createTask.title,
         requiredSkills: createTask.requiredSkills,
         priority: createTask.priority,
         status: createTask.status,
         projectId: createTask.projectId,
+        dependsOn: createTask.dependsOn,
         //assignedTo: createTask.assignedTo,
         users: null,
       });
@@ -78,11 +69,6 @@ export class TaskService {
           description: project.description
         } : null,
         dependsOn: savedTask.dependsOn,
-        //  {
-        //     id: savedTask.users.id,
-        //     username: savedTask.users.userName,
-        //     role: savedTask.users.roles // Assuming roles is an array
-        //  }
       }
 
       this.analyticsClient.emit('task.created', { userId:null,taskId:savedTask.id, payload: null });
@@ -106,10 +92,6 @@ export class TaskService {
       if (!findTask) {
         throw new Error(`Task with ID ${id} not found`);
       }
-
-      // if (!findTask.projectId) {
-      //   throw new Error(`Task with ID ${id} has no projectId`);
-      // }
 
 
       let project;
@@ -143,7 +125,7 @@ export class TaskService {
         dependsOn: findTask.dependsOn,
       };
 
-      //console.log('Final response to send:', response);
+      
       return response;
     } catch (error) {
       console.error('Error retrieving task:', error);
@@ -151,31 +133,6 @@ export class TaskService {
   }
 
 
-  //  async listTasks() : Promise<ListTasksResponse> {
-
-  //  try{
-
-  //     const tasks =await this.taskRepository.find();
-
-  //     if (!tasks || tasks.length === 0) {
-  //       throw new Error('No tasks found');
-  //     }
-
-  //     return tasks.map(task => ({
-  //       id: task.id,
-  //       title: task.title,
-  //       requiredSkills: task.requiredSkills,
-  //       priority: task.priority,
-  //       status: task.status,
-  //       users: {
-  //         id: task.users.id,
-  //         username: task.users.userName,
-  //         role: task.users.roles
-  //  }}))
-  //  }catch(error) {
-  //     console.error('Error listing tasks:', error); 
-  //  }  
-  //   }
 
   async listTasks(): Promise<ListTasksResponse> {
     try {
@@ -258,11 +215,7 @@ export class TaskService {
         status: request.status,
         projectId: request.projectId,
         dependsOn: request.dependsOn,
-        // users: {
-        //   id: task.users.id,
-        //   userName: task.users.userName,
-        //   roles: task.users.roles 
-        // }
+  
       })
 
 
@@ -340,6 +293,10 @@ export class TaskService {
 
 
       task.status = 'Completed';
+      task.completed_time = new Date();
+      console.log('Task completed time:', task.completed_time.getTime());
+      console.log('Task start time:', task.start_time.getTime());
+      task.duration_seconds = Math.floor((task.completed_time.getTime() - task.start_time.getTime()) / 3600); 
 
       await this.taskRepository.save(task);
 
@@ -385,117 +342,6 @@ export class TaskService {
 
   }
 
-  // async assignTasks(request: Empty): Promise<ListTasksResponse> {
-  //   // const allTasks = await this.taskRepository.find({ where: { status: 'Pending', } }); //users: null
-
-  //   const tasks = await this.taskRepository
-  //     .createQueryBuilder('task')
-  //     .leftJoinAndSelect('task.users', 'users')
-  //     .where('task.status = :status', { status: 'Pending' })
-  //     .orderBy(
-  //       `CASE 
-  //      WHEN task.priority = 'High' THEN 1 
-  //      WHEN task.priority = 'Medium' THEN 2 
-  //      WHEN task.priority = 'Low' THEN 3 
-  //      ELSE 4 
-  //    END`
-  //     )
-  //     .addOrderBy('task.id', 'ASC')
-  //     .getMany();
-
-  //     // console.log(tasks);
-
-  //   const users = await this.userRepository.find();
-
-
-  //   for (const task of tasks) {
-  //     let bestUser = null;
-  //     let bestScore = -1;
-
-  //     for (const user of users) {
-  //       if (user.currentTask >= user.maxTask) continue;
-  //       const score = calculateScore(user, task);
-
-  //       if (score > bestScore) {
-  //         bestScore = score;
-  //         bestUser = user;
-  //       }
-  //     }
-
-  //     if (bestUser) {
-
-  //       task.users = bestUser;
-  //       task.status = 'in_progress';
-  //       bestUser.currentTask += 1;
-
-  //       await this.taskRepository.save(task);
-
-
-  //       await this.userRepository.save(bestUser);
-
-  //       await this.notificationPublisher.notifyUser(
-  //         bestUser.id,
-  //         `You have been assigned a new task: "${task.title}".`
-  //       );
-
-  //     }
-  //   }
-
-  //   // return {
-  //   //   tasks: tasks.map(task => ({
-  //   //     id: task.id,
-  //   //     title: task.title,
-  //   //     requiredSkills: task.requiredSkills,
-  //   //     priority: task.priority,
-  //   //     status: task.status,
-  //   //     projectId: task.projectId,
-  //   //     users: task.users ?
-  //   //       {
-  //   //         id: task.users.id,
-  //   //         username: task.users.userName,
-  //   //         role: task.users.roles,
-  //   //       } : null
-  //   //   })),
-  //   // };
-
-  //   return {
-  //     tasks: await Promise.all(
-  //       tasks.map(async (task) => {
-  //         let project;
-  //         if (task.projectId) {
-  //           project = await firstValueFrom(
-  //             this.projectClient.send('project_retrieved', task.projectId)
-  //           );
-  //         }
-
-  //         return {
-  //           id: task.id,
-  //           title: task.title,
-  //           requiredSkills: task.requiredSkills,
-  //           priority: task.priority,
-  //           status: task.status,
-  //           projectId: task.projectId,
-  //           users: task.users
-  //             ? {
-  //               id: task.users.id,
-  //               username: task.users.userName,
-  //               role: task.users.roles,
-  //             }
-  //             : null,
-  //           project: project
-  //             ? {
-  //               id: project.id,
-  //               name: project.name,
-  //               description: project.description,
-  //             }
-  //             : null,
-  //         };
-  //       })
-  //     ),
-  //   };
-
-
-  // }
 
 
 
@@ -525,14 +371,11 @@ export class TaskService {
       .addOrderBy('task.id', 'ASC')
       .getMany();
 
-     //console.log(tasks);
-
-    //  if(tasks.length <= 0) {
-    //   throw new InternalServerErrorException('No tasks available for assignment');
-    //  }
 
 
-    const users = await this.userRepository.find();
+
+    const users = await this.userRepository.find({where:{roles:'developer'}});
+    console.log('Users found:', users);
     const processedTaskIds: number[] = [];
 
 
@@ -647,7 +490,7 @@ export class TaskService {
 
 
 
-  async manuallyReassignTask(request): Promise<ListTasksResponse> { //: Promise<ListTasksResponse>
+  async manuallyReassignTask(request): Promise<ListTasksResponse> { 
 
     const taskId = request.taskId;
 
@@ -682,26 +525,6 @@ export class TaskService {
     //task.users= null;
     task.status = 'Pending';
     await this.taskRepository.save(task);
-    //console.log('Task after save:', task);
-
-    //const tasks = await this.taskRepository.find({ where: { status: 'Pending', }, relations: ['users'] });
-
-    //   const tasks = await this.taskRepository
-    // .createQueryBuilder('task')
-    // .leftJoinAndSelect('task.users', 'users')
-    // .where('task.status = :status', { status: 'Pending' })
-    // .orderBy(
-    //   `CASE 
-    //      WHEN task.priority = 'High' THEN 1 
-    //      WHEN task.priority = 'Medium' THEN 2 
-    //      WHEN task.priority = 'Low' THEN 3 
-    //      ELSE 4 
-    //    END`
-    // )
-    // .addOrderBy('task.id', 'ASC') 
-    // .getMany();
-    //console.log('Tasks after reassignment:', tasks);
-
 
 
 
@@ -711,93 +534,6 @@ export class TaskService {
     if (!result) {
       throw new Error(`Tasks not found`);
     }
-    // console.log('Tasks after reassignment:', result);
-
-
-
-    // let project;
-    //   if(tasks.projectId){
-    //        project = await firstValueFrom(
-    //     this.projectClient.send('project_retrieved', tasks.projectId)
-    //   );
-    //   }
-    // return {
-    //   tasks: tasks.map(task => ({
-    //     id: task.id,
-    //     title: task.title,
-    //     requiredSkills: task.requiredSkills,
-    //     priority: task.priority,
-    //     status: task.status,
-    //     projectId: task.projectId,
-    //     users: {
-    //       id: task.users.id,
-    //       username: task.users.userName,
-    //       role: task.users.roles,
-    //     },
-    //   })),
-    // };
-
-
-    //     return {
-    //   tasks: await Promise.all(
-    //     tasks.map(async (task) => {
-    //       let project;
-    //       if(task.projectId){
-    //            project = await firstValueFrom(
-    //         this.projectClient.send('project_retrieved', task.projectId)
-    //       );
-    //       }
-
-    //       return {
-    //         id: task.id,
-    //         title: task.title,
-    //         requiredSkills: task.requiredSkills,
-    //         priority: task.priority,
-    //         status: task.status,
-    //         projectId: task.projectId,
-    //         users: task.users
-    //           ? {
-    //               id: task.users.id,
-    //               username: task.users.userName,
-    //               role: task.users.roles,
-    //             }
-    //           : null,
-    //         project: project
-    //           ? {
-    //               id: project.id,
-    //               name: project.name,
-    //               description: project.description,
-    //             }
-    //           : null,
-    //       };
-    //     })
-    //   ),
-    // };
-
-
-
-    // return {
-    //   id: task.id,
-    //   title: task.title,
-    //   requiredSkills: task.requiredSkills,
-    //   priority: task.priority,
-    //   status: task.status,
-    //   projectId: task.projectId,
-    //   users: task.users
-    //     ? {
-    //         id: task.users.id,
-    //         username: task.users.userName,
-    //         role: task.users.roles,
-    //       }
-    //     : null,
-    //   project: project
-    //     ? {
-    //         id: project.id,
-    //         name: project.name,
-    //         description: project.description,
-    //       }
-    //     : null,
-    // };
 
 
     return {

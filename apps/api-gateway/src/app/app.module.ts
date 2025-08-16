@@ -21,9 +21,9 @@ import { AUTH_PACKAGE_NAME } from './../../../../types/proto/auth';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
-import { AnalyticsController } from './analytics.controller';
 import { AnalyticsController } from './analytics/analytics.controller';
-import { AnalyticsController } from './analytics.controller';
+
+
 
 @Module({
   imports: [

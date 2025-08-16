@@ -10,16 +10,16 @@ service AnalyticsService {
 message Empty {}
 
 message ActiveUsersRequest {
-  int32 windowHours = 1; // e.g. 24, 168
+  int32 days= 1; 
 }
 message ActiveUsersResponse {
   int32 count = 1;
 }
 
 message CompletionRateResponse {
-  double completionRate = 1; // 0..100
+  double completionRate = 1; 
 }
 
 message AvgTimePerTaskResponse {
-  double avgSeconds = 1; // null -> send -1
+  double avgSeconds = 1; 
 }
